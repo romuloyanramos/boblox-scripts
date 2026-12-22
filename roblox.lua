@@ -21,7 +21,7 @@ local savedCFrame        = nil
 local currentSpeed    = 16
 local currentJump     = 50
 local multiJumpCount  = 0
-local MAX_MULTI_JUMPS = 5
+local MAX_MULTI_JUMPS = 100
 
 local autoFarmConn    = nil
 local autoStealConn   = nil
