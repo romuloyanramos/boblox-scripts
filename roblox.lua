@@ -1,4 +1,4 @@
--- BOBLOX | v0.3
+-- BOBLOX | v0.4
 -- Roube um Ovo
 -- Compatível com Delta Executor
 
@@ -172,7 +172,7 @@ local function buildGUI()
     title.Size = UDim2.new(1, -45, 1, 0)
     title.Position = UDim2.fromOffset(14, 0)
     title.BackgroundTransparency = 1
-    title.Text = "BOBLOX | v0.3"
+    title.Text = "BOBLOX | v0.4"
     title.TextColor3 = Color3.fromRGB(45, 255, 110)
     title.TextSize = 19
     title.Font = Enum.Font.GothamBold
@@ -208,15 +208,33 @@ local function buildGUI()
     closeBtn.MouseButton1Click:Connect(function() win.Visible = false end)
     orb.MouseButton1Click:Connect(function() win.Visible = not win.Visible end)
 
+    local footer = Instance.new("TextLabel")
+    footer.Name = "Footer"
+    footer.Size = UDim2.new(1, 0, 0, 20)
+    footer.Position = UDim2.new(0, 0, 1, -22)
+    footer.BackgroundTransparency = 1
+    footer.Text = "Desenvolvedor Tom"
+    footer.TextColor3 = Color3.fromRGB(45, 255, 110)
+    footer.TextSize = 11
+    footer.Font = Enum.Font.Gotham
+    footer.Active = true
+    footer.ZIndex = 42
+    footer.Parent = win
+
+    -- Arrasto da janela: título OU rodapé
     local draggingWindow, dragStart, startPos
-    titleBar.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1
-            or input.UserInputType == Enum.UserInputType.Touch then
-            draggingWindow = true
-            dragStart = Vector2.new(input.Position.X, input.Position.Y)
-            startPos  = win.Position
-        end
-    end)
+    local function attachDrag(area)
+        area.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.Touch then
+                draggingWindow = true
+                dragStart = Vector2.new(input.Position.X, input.Position.Y)
+                startPos  = win.Position
+            end
+        end)
+    end
+    attachDrag(titleBar)
+    attachDrag(footer)
 
     UserInputService.InputChanged:Connect(function(input)
         if not draggingWindow then return end
@@ -235,18 +253,6 @@ local function buildGUI()
             draggingWindow = false
         end
     end)
-
-    local footer = Instance.new("TextLabel")
-    footer.Name = "Footer"
-    footer.Size = UDim2.new(1, 0, 0, 20)
-    footer.Position = UDim2.new(0, 0, 1, -22)
-    footer.BackgroundTransparency = 1
-    footer.Text = "Desenvolvedor Tom"
-    footer.TextColor3 = Color3.fromRGB(45, 255, 110)
-    footer.TextSize = 11
-    footer.Font = Enum.Font.Gotham
-    footer.ZIndex = 42
-    footer.Parent = win
 
     local viewport = Instance.new("Frame")
     viewport.Name = "Viewport"
@@ -442,6 +448,79 @@ local function buildGUI()
         return container
     end
 
+    -- ========================================================
+    -- SCROLL (funcional — arrastar conteúdo ou barra)
+    -- ========================================================
+    local scrollY = 0
+    local function clampScroll()
+        local contentH = content.AbsoluteSize.Y
+        local viewH = viewport.AbsoluteSize.Y
+        local minY = math.min(0, viewH - contentH)
+        scrollY = math.clamp(scrollY, minY, 0)
+        content.Position = UDim2.new(0, 0, 0, scrollY)
+
+        local barH = math.clamp(viewH * (viewH / math.max(contentH, 1)), 24, viewH)
+        local barY = 0
+        if minY < 0 then
+            barY = (viewH - barH) * (scrollY / minY)
+        end
+        scrollThumb.Size = UDim2.new(1, 0, 0, barH)
+        scrollThumb.Position = UDim2.new(0, 0, 0, barY)
+    end
+
+    -- Rolar arrastando o conteúdo
+    local scrollingTouch, scrollStartY, scrollStartOffset
+    viewport.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch
+            or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            scrollingTouch = true
+            scrollStartY = input.Position.Y
+            scrollStartOffset = scrollY
+        end
+    end)
+
+    -- Rolar arrastando a barrinha verde
+    local thumbDragging, thumbStartY, thumbStartScroll
+    scrollThumb.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch
+            or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            thumbDragging = true
+            thumbStartY = input.Position.Y
+            thumbStartScroll = scrollY
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if input.UserInputType ~= Enum.UserInputType.Touch
+            and input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
+        if thumbDragging then
+            local viewH = viewport.AbsoluteSize.Y
+            local contentH = content.AbsoluteSize.Y
+            local minY = math.min(0, viewH - contentH)
+            if minY >= 0 then return end
+            local totalTravel = viewH - scrollThumb.AbsoluteSize.Y
+            if totalTravel <= 0 then return end
+            local dy = input.Position.Y - thumbStartY
+            scrollY = thumbStartScroll + (dy / totalTravel) * minY
+            clampScroll()
+        elseif scrollingTouch then
+            local deltaY = input.Position.Y - scrollStartY
+            scrollY = scrollStartOffset + deltaY
+            clampScroll()
+        end
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch
+            or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            scrollingTouch = false
+            thumbDragging = false
+        end
+    end)
+
+    -- ========================================================
+    -- FUNÇÕES
+    -- ========================================================
     local function startAutoFarm()
         if autoFarmConn then return end
         autoFarmConn = RunService.Heartbeat:Connect(function()
@@ -474,7 +553,7 @@ local function buildGUI()
             if not root then return end
             pcall(function()
                 for _, obj in ipairs(workspace:GetDescendants()) do
-                    if obj:IsA("BasePart") and (obj.Name:lower():find("egg") or obj.Name:lower():find("ovo")) then
+                         if obj:IsA("BasePart") and (obj.Name:lower():find("egg") or obj.Name:lower():find("ovo")) then
                         local raridade = obj:GetAttribute("Rarity") or obj:GetAttribute("Raridade")
                         local permitido = raridade == nil or autoStealRarity[raridade] == true
                         if permitido then
@@ -527,6 +606,9 @@ local function buildGUI()
         if antiAfkConn then antiAfkConn:Disconnect() antiAfkConn = nil end
     end
 
+    -- ========================================================
+    -- JANELA DE RARIDADES
+    -- ========================================================
     local rarityWindow = Instance.new("Frame")
     rarityWindow.Size = UDim2.fromOffset(260, 360)
     rarityWindow.Position = UDim2.new(0.5, -130, 0.5, -180)
@@ -555,7 +637,7 @@ local function buildGUI()
     rTitle.Parent = rarityWindow
 
     local rClose = Instance.new("TextButton")
-        rClose.Size = UDim2.fromOffset(30, 30)
+    rClose.Size = UDim2.fromOffset(30, 30)
     rClose.Position = UDim2.new(1, -36, 0, 5)
     rClose.BackgroundColor3 = Color3.fromRGB(35, 20, 20)
     rClose.Text = "X"
@@ -620,6 +702,9 @@ local function buildGUI()
         startAutoSteal()
     end)
 
+    -- ========================================================
+    -- PAINEL PRINCIPAL
+    -- ========================================================
     makeButton("AUTO FARM: OFF", function()
         autoFarmEnabled = not autoFarmEnabled
         if autoFarmEnabled then startAutoFarm() else stopAutoFarm() end
@@ -723,4 +808,4 @@ task.spawn(function()
     end
 end)
 
-print("[BOBLOX] v0.3 Roube um Ovo carregado | Desenvolvedor Tom")
+print("[BOBLOX] v0.4 Roube um Ovo carregado | Desenvolvedor Tom")
