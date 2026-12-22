@@ -1,3 +1,55 @@
+-- BOBLOX | v0.3
+-- Roube um Ovo
+-- Compatível com Delta Executor
+
+local Players          = game:GetService("Players")
+local RunService       = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui          = game:GetService("CoreGui")
+
+local Player = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+local autoFarmEnabled    = false
+local autoStealEnabled   = false
+local multiJumpEnabled   = false
+local antiRagdollEnabled = false
+local antiAfkEnabled     = false
+local autoStealRarity    = {}
+
+local currentSpeed    = 16
+local currentJump     = 50
+local multiJumpCount  = 0
+local MAX_MULTI_JUMPS = 5
+
+local autoFarmConn    = nil
+local autoStealConn   = nil
+local multiJumpConn   = nil
+local antiRagdollConn = nil
+local antiAfkConn     = nil
+
+local AREAS = {
+    { nome = "Forest",          pos = Vector3.new(0, 5, 0) },
+    { nome = "Lake",            pos = Vector3.new(200, 5, 0) },
+    { nome = "Desert",          pos = Vector3.new(400, 5, 0) },
+    { nome = "Jungle",          pos = Vector3.new(600, 5, 0) },
+    { nome = "Snow",            pos = Vector3.new(800, 5, 0) },
+    { nome = "Volcano",         pos = Vector3.new(1000, 5, 0) },
+    { nome = "Abyss Ocean",     pos = Vector3.new(1200, 5, 0) },
+    { nome = "Prehistoric",     pos = Vector3.new(1400, 5, 0) },
+    { nome = "Stormlands",      pos = Vector3.new(1600, 5, 0) },
+    { nome = "Cosmic",          pos = Vector3.new(1800, 5, 0) },
+    { nome = "Cherry Blossom",  pos = Vector3.new(2000, 5, 0) },
+    { nome = "Titan Temple",    pos = Vector3.new(2200, 5, 0) },
+}
+
+local RARIDADES = {
+    "Comum", "Incomum", "Raro", "Épico", "Lendário",
+    "Mítico", "Cósmico", "Secreto", "Eterno", "Divino"
+}
+
+local gui, orb, win
+
 local function pickParent()
     if gethui then
         local ok, hui = pcall(gethui)
@@ -18,109 +70,6 @@ local function getRoot()
     return c and c:FindFirstChild("HumanoidRootPart")
 end
 
--- ============================================================
--- AUTO FARM (coleta todos os ovos via firetouchinterest)
--- ============================================================
-local function startAutoFarm()
-    if autoFarmConn then return end
-    autoFarmConn = RunService.Heartbeat:Connect(function()
-        if not autoFarmEnabled then return end
-        local root = getRoot()
-        if not root then return end
-        pcall(function()
-            for _, obj in ipairs(workspace:GetDescendants()) do
-                if obj:IsA("BasePart") and (obj.Name:lower():find("egg") or obj.Name:lower():find("ovo")) then
-                    if obj:FindFirstChildOfClass("TouchTransmitter") then
-                        firetouchinterest(root, obj, 0)
-                        task.wait(0.02)
-                        firetouchinterest(root, obj, 1)
-                    end
-                end
-            end
-        end)
-    end)
-end
-
-local function stopAutoFarm()
-    if autoFarmConn then autoFarmConn:Disconnect() autoFarmConn = nil end
-end
-
--- ============================================================
--- AUTO STEAL (teleporta + toca, filtrado por raridade)
--- ============================================================
-local function startAutoSteal()
-    if autoStealConn then return end
-    autoStealConn = RunService.Heartbeat:Connect(function()
-        if not autoStealEnabled then return end
-        local root = getRoot()
-        if not root then return end
-        pcall(function()
-            for _, obj in ipairs(workspace:GetDescendants()) do
-                if obj:IsA("BasePart") and (obj.Name:lower():find("egg") or obj.Name:lower():find("ovo")) then
-                    -- Verifica raridade (o jogo pode usar Attribute "Rarity" ou Value)
-                    local raridade = obj:GetAttribute("Rarity") or obj:GetAttribute("Raridade")
-                    local permitido = false
-                    if raridade then
-                        permitido = autoStealRarity[raridade] == true
-                    else
-                        permitido = true -- se não tem raridade, pega tudo
-                    end
-                    if permitido then
-                        root.CFrame = obj.CFrame + Vector3.new(0, 3, 0)
-                        task.wait(0.05)
-                        firetouchinterest(root, obj, 0)
-                        task.wait(0.05)
-                        firetouchinterest(root, obj, 1)
-                        task.wait(0.15)
-                    end
-                end
-            end
-        end)
-    end)
-end
-
-local function stopAutoSteal()
-    if autoStealConn then autoStealConn:Disconnect() autoStealConn = nil end
-end
-
--- ============================================================
--- ANTI-RAGDOLL / ANTI-AFK
--- ============================================================
-local function startAntiRagdoll()
-    if antiRagdollConn then return end
-    antiRagdollConn = RunService.Heartbeat:Connect(function()
-        if not antiRagdollEnabled then return end
-        local char = Player.Character
-        if not char then return end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum and hum:GetState() == Enum.HumanoidStateType.Physics then
-            hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-        end
-    end)
-end
-
-local function stopAntiRagdoll()
-    if antiRagdollConn then antiRagdollConn:Disconnect() antiRagdollConn = nil end
-end
-
-local function startAntiAfk()
-    if antiAfkConn then return end
-    antiAfkConn = Player.Idled:Connect(function()
-        if not antiAfkEnabled then return end
-        local VirtualUser = game:GetService("VirtualUser")
-        VirtualUser:Button2Down(Vector2.new(0, 0), Camera.CFrame)
-        task.wait(0.1)
-        VirtualUser:Button2Up(Vector2.new(0, 0), Camera.CFrame)
-    end)
-end
-
-local function stopAntiAfk()
-    if antiAfkConn then antiAfkConn:Disconnect() antiAfkConn = nil end
-end
-
--- ============================================================
--- GUI
--- ============================================================
 local function buildGUI()
     local parent = pickParent()
     local old = parent:FindFirstChild("BOBLOX")
@@ -139,7 +88,6 @@ local function buildGUI()
         c.Parent = obj
     end
 
-    -- Botão flutuante
     orb = Instance.new("TextButton")
     orb.Name = "BOBLOX_ORB"
     orb.Size = UDim2.fromOffset(55, 55)
@@ -167,29 +115,34 @@ local function buildGUI()
         local y = math.clamp(orb.Position.Y.Offset, 0, vp.Y - 55)
         orb.Position = UDim2.new(0, x, 0, y)
     end
+
     orb.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
             orbDragging = true
             orbDragStart = Vector2.new(input.Position.X, input.Position.Y)
-            orbStartPos = Vector2.new(orb.Position.X.Offset, orb.Position.Y.Offset)
+            orbStartPos  = Vector2.new(orb.Position.X.Offset, orb.Position.Y.Offset)
         end
     end)
+
     UserInputService.InputChanged:Connect(function(input)
         if not orbDragging then return end
-        if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
+        if input.UserInputType ~= Enum.UserInputType.MouseMovement
+            and input.UserInputType ~= Enum.UserInputType.Touch then return end
         local delta = Vector2.new(input.Position.X, input.Position.Y) - orbDragStart
         if delta.Magnitude > 6 then
             orb.Position = UDim2.new(0, orbStartPos.X + delta.X, 0, orbStartPos.Y + delta.Y)
             clampOrb()
         end
     end)
+
     UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
             orbDragging = false
         end
     end)
 
-    -- Janela principal
     win = Instance.new("Frame")
     win.Name = "BOBLOX_WIN"
     win.Size = UDim2.fromOffset(300, 400)
@@ -207,7 +160,9 @@ local function buildGUI()
     stroke.Parent = win
 
     local titleBar = Instance.new("Frame")
+    titleBar.Name = "TitleBar"
     titleBar.Size = UDim2.new(1, 0, 0, 42)
+    titleBar.Position = UDim2.new(0, 0, 0, 0)
     titleBar.BackgroundTransparency = 1
     titleBar.Active = true
     titleBar.ZIndex = 41
@@ -217,7 +172,7 @@ local function buildGUI()
     title.Size = UDim2.new(1, -45, 1, 0)
     title.Position = UDim2.fromOffset(14, 0)
     title.BackgroundTransparency = 1
-    title.Text = "BOBLOX | v0.2"
+    title.Text = "BOBLOX | v0.3"
     title.TextColor3 = Color3.fromRGB(45, 255, 110)
     title.TextSize = 19
     title.Font = Enum.Font.GothamBold
@@ -255,26 +210,34 @@ local function buildGUI()
 
     local draggingWindow, dragStart, startPos
     titleBar.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
             draggingWindow = true
             dragStart = Vector2.new(input.Position.X, input.Position.Y)
-            startPos = win.Position
+            startPos  = win.Position
         end
     end)
+
     UserInputService.InputChanged:Connect(function(input)
         if not draggingWindow then return end
-        if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
+        if input.UserInputType ~= Enum.UserInputType.MouseMovement
+            and input.UserInputType ~= Enum.UserInputType.Touch then return end
         local delta = Vector2.new(input.Position.X, input.Position.Y) - dragStart
-        win.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        win.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
     end)
+
     UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
             draggingWindow = false
         end
     end)
 
-    -- Rodapé
     local footer = Instance.new("TextLabel")
+    footer.Name = "Footer"
     footer.Size = UDim2.new(1, 0, 0, 20)
     footer.Position = UDim2.new(0, 0, 1, -22)
     footer.BackgroundTransparency = 1
@@ -285,8 +248,8 @@ local function buildGUI()
     footer.ZIndex = 42
     footer.Parent = win
 
-    -- Viewport
     local viewport = Instance.new("Frame")
+    viewport.Name = "Viewport"
     viewport.Size = UDim2.new(1, -26, 1, -72)
     viewport.Position = UDim2.fromOffset(10, 46)
     viewport.BackgroundTransparency = 1
@@ -296,23 +259,67 @@ local function buildGUI()
     viewport.Parent = win
 
     local content = Instance.new("Frame")
+    content.Name = "Content"
     content.Size = UDim2.new(1, 0, 0, 0)
+    content.Position = UDim2.new(0, 0, 0, 0)
     content.BackgroundTransparency = 1
     content.ZIndex = 41
     content.Parent = viewport
 
+    local scrollTrack = Instance.new("Frame")
+    scrollTrack.Name = "ScrollTrack"
+    scrollTrack.Size = UDim2.new(0, 10, 1, 0)
+    scrollTrack.Position = UDim2.new(1, -12, 0, 0)
+    scrollTrack.BackgroundColor3 = Color3.fromRGB(25, 30, 27)
+    scrollTrack.BorderSizePixel = 0
+    scrollTrack.Active = true
+    scrollTrack.ZIndex = 44
+    scrollTrack.Parent = win
+    corner(scrollTrack, 5)
+
+    local scrollThumb = Instance.new("TextButton")
+    scrollThumb.Name = "ScrollThumb"
+    scrollThumb.Size = UDim2.new(1, 0, 0, 40)
+    scrollThumb.Position = UDim2.new(0, 0, 0, 0)
+    scrollThumb.BackgroundColor3 = Color3.fromRGB(45, 255, 110)
+    scrollThumb.Text = ""
+    scrollThumb.AutoButtonColor = false
+    scrollThumb.Active = true
+    scrollThumb.ZIndex = 45
+    scrollThumb.Parent = scrollTrack
+    corner(scrollThumb, 5)
+
     local currentY = 0
+    local rowGap = 8
+
     local function nextPosition(h)
         local y = currentY
-        currentY = currentY + h + 8
+        currentY = currentY + h + rowGap
         content.Size = UDim2.new(1, 0, 0, math.max(currentY, 1))
         return y
     end
 
+    local function makeLabel(text, color, size)
+        local h = 28
+        local y = nextPosition(h)
+        local l = Instance.new("TextLabel")
+        l.Size = UDim2.new(1, 0, 0, h)
+        l.Position = UDim2.fromOffset(0, y)
+        l.BackgroundTransparency = 1
+        l.Text = text
+        l.TextColor3 = color or Color3.fromRGB(45, 255, 110)
+        l.TextSize = size or 14
+        l.Font = Enum.Font.Gotham
+        l.ZIndex = 41
+        l.Parent = content
+        return l
+    end
+
     local function makeButton(text, callback)
-        local y = nextPosition(42)
+        local h = 42
+        local y = nextPosition(h)
         local b = Instance.new("TextButton")
-        b.Size = UDim2.new(1, 0, 0, 42)
+        b.Size = UDim2.new(1, 0, 0, h)
         b.Position = UDim2.fromOffset(0, y)
         b.BackgroundColor3 = Color3.fromRGB(20, 45, 28)
         b.Text = text
@@ -320,17 +327,21 @@ local function buildGUI()
         b.TextSize = 14
         b.Font = Enum.Font.GothamBold
         b.Active = true
+        b.AutoButtonColor = true
         b.ZIndex = 41
         b.Parent = content
         corner(b, 8)
-        if callback then b.MouseButton1Click:Connect(callback) end
+        if callback then
+            b.MouseButton1Click:Connect(callback)
+        end
         return b
     end
 
     local function makeSlider(labelText, minVal, maxVal, startVal, onChange)
-        local y = nextPosition(64)
+        local h = 64
+        local y = nextPosition(h)
         local container = Instance.new("Frame")
-        container.Size = UDim2.new(1, 0, 0, 64)
+        container.Size = UDim2.new(1, 0, 0, h)
         container.Position = UDim2.fromOffset(0, y)
         container.BackgroundColor3 = Color3.fromRGB(20, 45, 28)
         container.ZIndex = 41
@@ -338,7 +349,7 @@ local function buildGUI()
         corner(container, 8)
 
         local label = Instance.new("TextLabel")
-        label.Size = UDim2.new(1, -16, 0, 22)
+        label.Size = UDim2.new(1, -70, 0, 22)
         label.Position = UDim2.fromOffset(8, 4)
         label.BackgroundTransparency = 1
         label.Text = labelText .. " " .. tostring(startVal)
@@ -348,6 +359,32 @@ local function buildGUI()
         label.TextXAlignment = Enum.TextXAlignment.Left
         label.ZIndex = 42
         label.Parent = container
+
+        local minusBtn = Instance.new("TextButton")
+        minusBtn.Size = UDim2.fromOffset(26, 22)
+        minusBtn.Position = UDim2.new(1, -60, 0, 4)
+        minusBtn.BackgroundColor3 = Color3.fromRGB(35, 45, 40)
+        minusBtn.Text = "-"
+        minusBtn.TextColor3 = Color3.fromRGB(45, 255, 110)
+        minusBtn.TextSize = 16
+        minusBtn.Font = Enum.Font.GothamBold
+        minusBtn.Active = true
+        minusBtn.ZIndex = 43
+        minusBtn.Parent = container
+        corner(minusBtn, 4)
+
+        local plusBtn = Instance.new("TextButton")
+        plusBtn.Size = UDim2.fromOffset(26, 22)
+        plusBtn.Position = UDim2.new(1, -30, 0, 4)
+        plusBtn.BackgroundColor3 = Color3.fromRGB(35, 45, 40)
+        plusBtn.Text = "+"
+        plusBtn.TextColor3 = Color3.fromRGB(45, 255, 110)
+        plusBtn.TextSize = 16
+        plusBtn.Font = Enum.Font.GothamBold
+        plusBtn.Active = true
+        plusBtn.ZIndex = 43
+        plusBtn.Parent = container
+        corner(plusBtn, 4)
 
         local track = Instance.new("Frame")
         track.Size = UDim2.new(1, -16, 0, 14)
@@ -378,7 +415,8 @@ local function buildGUI()
 
         local dragging = false
         track.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            if input.UserInputType == Enum.UserInputType.Touch
+                or input.UserInputType == Enum.UserInputType.MouseButton1 then
                 dragging = true
                 local t = math.clamp((input.Position.X - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1)
                 apply(minVal + (maxVal - minVal) * t)
@@ -386,24 +424,110 @@ local function buildGUI()
         end)
         UserInputService.InputChanged:Connect(function(input)
             if not dragging then return end
-            if input.UserInputType ~= Enum.UserInputType.Touch and input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
+            if input.UserInputType ~= Enum.UserInputType.Touch
+                and input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
             local t = math.clamp((input.Position.X - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1)
             apply(minVal + (maxVal - minVal) * t)
         end)
         UserInputService.InputEnded:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            if input.UserInputType == Enum.UserInputType.Touch
+                or input.UserInputType == Enum.UserInputType.MouseButton1 then
                 dragging = false
             end
         end)
+
+        minusBtn.MouseButton1Click:Connect(function() apply(current - 2) end)
+        plusBtn.MouseButton1Click:Connect(function() apply(current + 2) end)
         apply(startVal)
         return container
     end
 
-    -- ========================================================
-    -- JANELA DE RARIDADES (abre ao clicar em AUTO STEAL)
-    -- ========================================================
+    local function startAutoFarm()
+        if autoFarmConn then return end
+        autoFarmConn = RunService.Heartbeat:Connect(function()
+            if not autoFarmEnabled then return end
+            local root = getRoot()
+            if not root then return end
+            pcall(function()
+                for _, obj in ipairs(workspace:GetDescendants()) do
+                    if obj:IsA("BasePart") and (obj.Name:lower():find("egg") or obj.Name:lower():find("ovo")) then
+                        if obj:FindFirstChildOfClass("TouchTransmitter") then
+                            firetouchinterest(root, obj, 0)
+                            task.wait(0.02)
+                            firetouchinterest(root, obj, 1)
+                        end
+                    end
+                end
+            end)
+        end)
+    end
+
+    local function stopAutoFarm()
+        if autoFarmConn then autoFarmConn:Disconnect() autoFarmConn = nil end
+    end
+
+    local function startAutoSteal()
+        if autoStealConn then return end
+        autoStealConn = RunService.Heartbeat:Connect(function()
+            if not autoStealEnabled then return end
+            local root = getRoot()
+            if not root then return end
+            pcall(function()
+                for _, obj in ipairs(workspace:GetDescendants()) do
+                    if obj:IsA("BasePart") and (obj.Name:lower():find("egg") or obj.Name:lower():find("ovo")) then
+                        local raridade = obj:GetAttribute("Rarity") or obj:GetAttribute("Raridade")
+                        local permitido = raridade == nil or autoStealRarity[raridade] == true
+                        if permitido then
+                            root.CFrame = obj.CFrame + Vector3.new(0, 3, 0)
+                            task.wait(0.05)
+                            firetouchinterest(root, obj, 0)
+                            task.wait(0.05)
+                            firetouchinterest(root, obj, 1)
+                            task.wait(0.15)
+                        end
+                    end
+                end
+            end)
+        end)
+    end
+
+    local function stopAutoSteal()
+        if autoStealConn then autoStealConn:Disconnect() autoStealConn = nil end
+    end
+
+    local function startAntiRagdoll()
+        if antiRagdollConn then return end
+        antiRagdollConn = RunService.Heartbeat:Connect(function()
+            if not antiRagdollEnabled then return end
+            local char = Player.Character
+            if not char then return end
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hum and hum:GetState() == Enum.HumanoidStateType.Physics then
+                hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+            end
+        end)
+    end
+
+    local function stopAntiRagdoll()
+        if antiRagdollConn then antiRagdollConn:Disconnect() antiRagdollConn = nil end
+    end
+
+    local function startAntiAfk()
+        if antiAfkConn then return end
+        antiAfkConn = Player.Idled:Connect(function()
+            if not antiAfkEnabled then return end
+            local VirtualUser = game:GetService("VirtualUser")
+            VirtualUser:Button2Down(Vector2.new(0, 0), Camera.CFrame)
+            task.wait(0.1)
+            VirtualUser:Button2Up(Vector2.new(0, 0), Camera.CFrame)
+        end)
+    end
+
+    local function stopAntiAfk()
+        if antiAfkConn then antiAfkConn:Disconnect() antiAfkConn = nil end
+    end
+
     local rarityWindow = Instance.new("Frame")
-    rarityWindow.Name = "RarityWindow"
     rarityWindow.Size = UDim2.fromOffset(260, 360)
     rarityWindow.Position = UDim2.new(0.5, -130, 0.5, -180)
     rarityWindow.BackgroundColor3 = Color3.fromRGB(10, 13, 11)
@@ -431,7 +555,7 @@ local function buildGUI()
     rTitle.Parent = rarityWindow
 
     local rClose = Instance.new("TextButton")
-    rClose.Size = UDim2.fromOffset(30, 30)
+        rClose.Size = UDim2.fromOffset(30, 30)
     rClose.Position = UDim2.new(1, -36, 0, 5)
     rClose.BackgroundColor3 = Color3.fromRGB(35, 20, 20)
     rClose.Text = "X"
@@ -496,9 +620,6 @@ local function buildGUI()
         startAutoSteal()
     end)
 
-    -- ========================================================
-    -- PAINEL PRINCIPAL
-    -- ========================================================
     makeButton("AUTO FARM: OFF", function()
         autoFarmEnabled = not autoFarmEnabled
         if autoFarmEnabled then startAutoFarm() else stopAutoFarm() end
@@ -517,7 +638,10 @@ local function buildGUI()
     makeSlider("PULO:", 50, 300, currentJump, function(v)
         currentJump = v
         local h = getHumanoid()
-        if h then h.UseJumpPower = true h.JumpPower = v end
+        if h then
+            h.UseJumpPower = true
+            h.JumpPower = v
+        end
     end)
 
     makeButton("PULO MÚLTIPLO: OFF", function()
@@ -530,8 +654,9 @@ local function buildGUI()
                 local hum = char:FindFirstChildOfClass("Humanoid")
                 if not hum then return end
                 local state = hum:GetState()
-                local inAir = (state == Enum.HumanoidStateType.Freefall or state == Enum.HumanoidStateType.Jumping)
-                                if not inAir then multiJumpCount = 0 end
+                local inAir = (state == Enum.HumanoidStateType.Freefall
+                            or state == Enum.HumanoidStateType.Jumping)
+                if not inAir then multiJumpCount = 0 end
             end)
 
             UserInputService.InputBegan:Connect(function(input, gp)
@@ -566,9 +691,6 @@ local function buildGUI()
         if antiAfkEnabled then startAntiAfk() else stopAntiAfk() end
     end)
 
-    -- ========================================================
-    -- TELEPORTES PARA ÁREAS
-    -- ========================================================
     local areaLabel = Instance.new("TextLabel")
     areaLabel.Size = UDim2.new(1, 0, 0, 24)
     areaLabel.Position = UDim2.fromOffset(0, nextPosition(24))
@@ -590,9 +712,6 @@ local function buildGUI()
     end
 end
 
--- ============================================================
--- INIT
--- ============================================================
 buildGUI()
 
 task.spawn(function()
@@ -604,4 +723,4 @@ task.spawn(function()
     end
 end)
 
-print("[BOBLOX] v0.2 Roube um Ovo carregado | Desenvolvedor Tom")
+print("[BOBLOX] v0.3 Roube um Ovo carregado | Desenvolvedor Tom")
