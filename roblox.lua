@@ -559,311 +559,312 @@ local function buildGUI()
 
     local function startAutoSteal()
         if autoStealConn then return end
-            autoStealConn = RunService.Heartbeat:Connect(function()
-        if not autoStealEnabled then return end
-        local root = getRoot()
-        if not root then return end
-        pcall(function()
-            for _, obj in ipairs(workspace:GetDescendants()) do
-                if obj:IsA("BasePart") and (obj.Name:lower():find("egg") or obj.Name:lower():find("ovo")) then
-                    local raridade = obj:GetAttribute("Rarity") or obj:GetAttribute("Raridade")
-                    local permitido = raridade == nil or autoStealRarity[raridade] == true
-                    if permitido then
-                        root.CFrame = obj.CFrame + Vector3.new(0, 3, 0)
-                        task.wait(0.05)
-                        firetouchinterest(root, obj, 0)
-                        task.wait(0.05)
-                        firetouchinterest(root, obj, 1)
-                        task.wait(0.15)
+                autoStealConn = RunService.Heartbeat:Connect(function()
+            if not autoStealEnabled then return end
+            local root = getRoot()
+            if not root then return end
+            pcall(function()
+                for _, obj in ipairs(workspace:GetDescendants()) do
+                    if obj:IsA("BasePart") and (obj.Name:lower():find("egg") or obj.Name:lower():find("ovo")) then
+                        local raridade = obj:GetAttribute("Rarity") or obj:GetAttribute("Raridade")
+                        local permitido = raridade == nil or autoStealRarity[raridade] == true
+                        if permitido then
+                            root.CFrame = obj.CFrame + Vector3.new(0, 3, 0)
+                            task.wait(0.05)
+                            firetouchinterest(root, obj, 0)
+                            task.wait(0.05)
+                            firetouchinterest(root, obj, 1)
+                            task.wait(0.15)
+                        end
                     end
                 end
-            end
+            end)
         end)
-    end)
-end
-
-local function stopAutoSteal()
-    if autoStealConn then autoStealConn:Disconnect() autoStealConn = nil end
-end
-
-local function startAntiRagdoll()
-    if antiRagdollConn then return end
-    antiRagdollConn = RunService.Heartbeat:Connect(function()
-        if not antiRagdollEnabled then return end
-        local char = Player.Character
-        if not char then return end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum and hum:GetState() == Enum.HumanoidStateType.Physics then
-            hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-        end
-    end)
-end
-
-local function stopAntiRagdoll()
-    if antiRagdollConn then antiRagdollConn:Disconnect() antiRagdollConn = nil end
-end
-
-local function startAntiAfk()
-    if antiAfkConn then return end
-    antiAfkConn = Player.Idled:Connect(function()
-        if not antiAfkEnabled then return end
-        local VirtualUser = game:GetService("VirtualUser")
-        VirtualUser:Button2Down(Vector2.new(0, 0), Camera.CFrame)
-        task.wait(0.1)
-        VirtualUser:Button2Up(Vector2.new(0, 0), Camera.CFrame)
-    end)
-end
-
-local function stopAntiAfk()
-    if antiAfkConn then antiAfkConn:Disconnect() antiAfkConn = nil end
-end
-
-local rarityWindow = Instance.new("Frame")
-rarityWindow.Size = UDim2.fromOffset(260, 360)
-rarityWindow.Position = UDim2.new(0.5, -130, 0.5, -180)
-rarityWindow.BackgroundColor3 = Color3.fromRGB(10, 13, 11)
-rarityWindow.Active = true
-rarityWindow.Visible = false
-rarityWindow.ZIndex = 60
-rarityWindow.Parent = gui
-corner(rarityWindow, 12)
-
-local rStroke = Instance.new("UIStroke")
-rStroke.Color = Color3.fromRGB(45, 255, 110)
-rStroke.Thickness = 2
-rStroke.Parent = rarityWindow
-
-local rTitle = Instance.new("TextLabel")
-rTitle.Size = UDim2.new(1, -40, 0, 40)
-rTitle.Position = UDim2.fromOffset(12, 0)
-rTitle.BackgroundTransparency = 1
-rTitle.Text = "Escolher Raridade"
-rTitle.TextColor3 = Color3.fromRGB(45, 255, 110)
-rTitle.TextSize = 17
-rTitle.Font = Enum.Font.GothamBold
-rTitle.TextXAlignment = Enum.TextXAlignment.Left
-rTitle.ZIndex = 61
-rTitle.Parent = rarityWindow
-
-local rClose = Instance.new("TextButton")
-rClose.Size = UDim2.fromOffset(30, 30)
-rClose.Position = UDim2.new(1, -36, 0, 5)
-rClose.BackgroundColor3 = Color3.fromRGB(35, 20, 20)
-rClose.Text = "X"
-rClose.TextColor3 = Color3.fromRGB(255, 100, 100)
-rClose.TextSize = 14
-rClose.Font = Enum.Font.GothamBold
-rClose.Active = true
-rClose.ZIndex = 62
-rClose.Parent = rarityWindow
-corner(rClose, 6)
-rClose.MouseButton1Click:Connect(function() rarityWindow.Visible = false end)
-
-local rScroll = Instance.new("ScrollingFrame")
-rScroll.Size = UDim2.new(1, -20, 1, -100)
-rScroll.Position = UDim2.fromOffset(10, 44)
-rScroll.BackgroundTransparency = 1
-rScroll.BorderSizePixel = 0
-rScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-rScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-rScroll.ScrollBarThickness = 6
-rScroll.ScrollBarImageColor3 = Color3.fromRGB(45, 255, 110)
-rScroll.ZIndex = 61
-rScroll.Parent = rarityWindow
-
-local rLayout = Instance.new("UIListLayout")
-rLayout.Padding = UDim.new(0, 6)
-rLayout.Parent = rScroll
-
-for _, nome in ipairs(RARIDADES) do
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 0, 34)
-    btn.BackgroundColor3 = Color3.fromRGB(20, 45, 28)
-    btn.Text = nome .. ": OFF"
-    btn.TextColor3 = Color3.fromRGB(45, 255, 110)
-    btn.TextSize = 13
-    btn.Font = Enum.Font.GothamBold
-    btn.Active = true
-    btn.ZIndex = 62
-    btn.Parent = rScroll
-    corner(btn, 6)
-    btn.MouseButton1Click:Connect(function()
-        autoStealRarity[nome] = not autoStealRarity[nome]
-                btn.Text = nome .. ": " .. (autoStealRarity[nome] and "ON" or "OFF")
-    end)
-end
-
-local autoStealBtn
-local rConfirm = Instance.new("TextButton")
-rConfirm.Size = UDim2.new(1, -20, 0, 38)
-rConfirm.Position = UDim2.new(0, 10, 1, -44)
-rConfirm.BackgroundColor3 = Color3.fromRGB(30, 80, 45)
-rConfirm.Text = "CONFIRMAR"
-rConfirm.TextColor3 = Color3.fromRGB(45, 255, 110)
-rConfirm.TextSize = 14
-rConfirm.Font = Enum.Font.GothamBold
-rConfirm.Active = true
-rConfirm.ZIndex = 62
-rConfirm.Parent = rarityWindow
-corner(rConfirm, 8)
-rConfirm.MouseButton1Click:Connect(function()
-    rarityWindow.Visible = false
-    autoStealEnabled = true
-    startAutoSteal()
-    if autoStealBtn then autoStealBtn.Text = "AUTO STEAL: ON" end
-end)
-
-makeButton("AUTO FARM: OFF", function(b)
-    autoFarmEnabled = not autoFarmEnabled
-    if autoFarmEnabled then
-        startAutoFarm()
-        b.Text = "AUTO FARM: ON"
-    else
-        stopAutoFarm()
-        b.Text = "AUTO FARM: OFF"
     end
-end)
 
-autoStealBtn = makeButton("AUTO STEAL: OFF", function(b)
-    autoStealEnabled = not autoStealEnabled
-    if autoStealEnabled then
-        startAutoSteal()
-        b.Text = "AUTO STEAL: ON"
-    else
-        stopAutoSteal()
-        b.Text = "AUTO STEAL: OFF"
+    local function stopAutoSteal()
+        if autoStealConn then autoStealConn:Disconnect() autoStealConn = nil end
     end
-end)
 
-makeButton("ESCOLHER RARIDADES", function()
-    rarityWindow.Visible = true
-end)
-
-makeSlider("VELOCIDADE:", 16, 200, currentSpeed, function(v)
-    currentSpeed = v
-    local h = getHumanoid()
-    if h then h.WalkSpeed = v end
-end)
-
-makeSlider("PULO:", 50, 300, currentJump, function(v)
-    currentJump = v
-    local h = getHumanoid()
-    if h then
-        h.UseJumpPower = true
-        h.JumpPower = v
-    end
-end)
-
-makeButton("PULO MÚLTIPLO: OFF", function(b)
-    multiJumpEnabled = not multiJumpEnabled
-    if multiJumpEnabled and not multiJumpConn then
-        multiJumpConn = RunService.Heartbeat:Connect(function()
-            if not multiJumpEnabled then return end
+    local function startAntiRagdoll()
+        if antiRagdollConn then return end
+        antiRagdollConn = RunService.Heartbeat:Connect(function()
+            if not antiRagdollEnabled then return end
             local char = Player.Character
             if not char then return end
             local hum = char:FindFirstChildOfClass("Humanoid")
-            if not hum then return end
-            local state = hum:GetState()
-            local inAir = (state == Enum.HumanoidStateType.Freefall
-                        or state == Enum.HumanoidStateType.Jumping)
-            if not inAir then multiJumpCount = 0 end
-        end)
-
-        UserInputService.InputBegan:Connect(function(input, gp)
-            if gp or not multiJumpEnabled then return end
-            if input.KeyCode ~= Enum.KeyCode.Space then return end
-            local char = Player.Character
-            local root = char and char:FindFirstChild("HumanoidRootPart")
-            local hum  = char and char:FindFirstChildOfClass("Humanoid")
-            if not root or not hum then return end
-            local state = hum:GetState()
-            local inAir = (state == Enum.HumanoidStateType.Freefall
-                        or state == Enum.HumanoidStateType.Jumping)
-            if inAir and multiJumpCount < MAX_MULTI_JUMPS then
-                multiJumpCount = multiJumpCount + 1
-                local oldVel = root.AssemblyLinearVelocity
-                root.AssemblyLinearVelocity = Vector3.new(oldVel.X, currentJump, oldVel.Z)
+            if hum and hum:GetState() == Enum.HumanoidStateType.Physics then
+                hum:ChangeState(Enum.HumanoidStateType.GettingUp)
             end
         end)
     end
-    if multiJumpEnabled then
-        b.Text = "PULO MÚLTIPLO: ON"
-    else
-        b.Text = "PULO MÚLTIPLO: OFF"
-    end
-end)
 
-makeButton("ANTI-RAGDOLL: OFF", function(b)
-    antiRagdollEnabled = not antiRagdollEnabled
-    if antiRagdollEnabled then
-        startAntiRagdoll()
-        b.Text = "ANTI-RAGDOLL: ON"
-    else
-        stopAntiRagdoll()
-        b.Text = "ANTI-RAGDOLL: OFF"
+    local function stopAntiRagdoll()
+        if antiRagdollConn then antiRagdollConn:Disconnect() antiRagdollConn = nil end
     end
-end)
 
-makeButton("ANTI-AFK: OFF", function(b)
-    antiAfkEnabled = not antiAfkEnabled
-    if antiAfkEnabled then
-        startAntiAfk()
-        b.Text = "ANTI-AFK: ON"
-    else
-        stopAntiAfk()
-        b.Text = "ANTI-AFK: OFF"
+    local function startAntiAfk()
+        if antiAfkConn then return end
+        antiAfkConn = Player.Idled:Connect(function()
+            if not antiAfkEnabled then return end
+            local VirtualUser = game:GetService("VirtualUser")
+            VirtualUser:Button2Down(Vector2.new(0, 0), Camera.CFrame)
+            task.wait(0.1)
+            VirtualUser:Button2Up(Vector2.new(0, 0), Camera.CFrame)
+        end)
     end
-end)
 
-makeButton("SALVAR LOCAL", function(b)
-    local root = getRoot()
-    if root then
-        savedCFrame = root.CFrame
-        b.Text = "LOCAL SALVO ✓"
-    else
-        b.Text = "SALVAR LOCAL (sem personagem)"
+    local function stopAntiAfk()
+        if antiAfkConn then antiAfkConn:Disconnect() antiAfkConn = nil end
     end
-end)
 
-makeButton("TELEPORTAR", function(b)
-    if not savedCFrame then
-        b.Text = "TELEPORTAR (nada salvo)"
-        return
+    local rarityWindow = Instance.new("Frame")
+    rarityWindow.Size = UDim2.fromOffset(260, 360)
+    rarityWindow.Position = UDim2.new(0.5, -130, 0.5, -180)
+    rarityWindow.BackgroundColor3 = Color3.fromRGB(10, 13, 11)
+    rarityWindow.Active = true
+    rarityWindow.Visible = false
+    rarityWindow.ZIndex = 60
+    rarityWindow.Parent = gui
+    corner(rarityWindow, 12)
+
+    local rStroke = Instance.new("UIStroke")
+    rStroke.Color = Color3.fromRGB(45, 255, 110)
+    rStroke.Thickness = 2
+    rStroke.Parent = rarityWindow
+
+    local rTitle = Instance.new("TextLabel")
+    rTitle.Size = UDim2.new(1, -40, 0, 40)
+    rTitle.Position = UDim2.fromOffset(12, 0)
+    rTitle.BackgroundTransparency = 1
+    rTitle.Text = "Escolher Raridade"
+    rTitle.TextColor3 = Color3.fromRGB(45, 255, 110)
+    rTitle.TextSize = 17
+    rTitle.Font = Enum.Font.GothamBold
+    rTitle.TextXAlignment = Enum.TextXAlignment.Left
+    rTitle.ZIndex = 61
+    rTitle.Parent = rarityWindow
+
+    local rClose = Instance.new("TextButton")
+    rClose.Size = UDim2.fromOffset(30, 30)
+    rClose.Position = UDim2.new(1, -36, 0, 5)
+    rClose.BackgroundColor3 = Color3.fromRGB(35, 20, 20)
+    rClose.Text = "X"
+    rClose.TextColor3 = Color3.fromRGB(255, 100, 100)
+    rClose.TextSize = 14
+    rClose.Font = Enum.Font.GothamBold
+    rClose.Active = true
+    rClose.ZIndex = 62
+    rClose.Parent = rarityWindow
+    corner(rClose, 6)
+    rClose.MouseButton1Click:Connect(function() rarityWindow.Visible = false end)
+
+    local rScroll = Instance.new("ScrollingFrame")
+    rScroll.Size = UDim2.new(1, -20, 1, -100)
+    rScroll.Position = UDim2.fromOffset(10, 44)
+    rScroll.BackgroundTransparency = 1
+    rScroll.BorderSizePixel = 0
+    rScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+    rScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    rScroll.ScrollBarThickness = 6
+    rScroll.ScrollBarImageColor3 = Color3.fromRGB(45, 255, 110)
+    rScroll.ZIndex = 61
+    rScroll.Parent = rarityWindow
+
+    local rLayout = Instance.new("UIListLayout")
+    rLayout.Padding = UDim.new(0, 6)
+    rLayout.Parent = rScroll
+
+    for _, nome in ipairs(RARIDADES) do
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(1, 0, 0, 34)
+        btn.BackgroundColor3 = Color3.fromRGB(20, 45, 28)
+        btn.Text = nome .. ": OFF"
+        btn.TextColor3 = Color3.fromRGB(45, 255, 110)
+        btn.TextSize = 13
+        btn.Font = Enum.Font.GothamBold
+        btn.Active = true
+        btn.ZIndex = 62
+        btn.Parent = rScroll
+        corner(btn, 6)
+        btn.MouseButton1Click:Connect(function()
+            autoStealRarity[nome] = not autoStealRarity[nome]
+            btn.Text = nome .. ": " .. (autoStealRarity[nome] and "ON" or "OFF")
+        end)
     end
-    local char = Player.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if root then
-        char:PivotTo(savedCFrame)
-        b.Text = "TELEPORTADO ✓"
-    else
-        b.Text = "TELEPORTAR (sem personagem)"
-    end
-end)
 
-local areaLabel = Instance.new("TextLabel")
-areaLabel.Size = UDim2.new(1, 0, 0, 24)
-areaLabel.Position = UDim2.fromOffset(0, nextPosition(24))
-areaLabel.BackgroundTransparency = 1
-areaLabel.Text = "TELEPORTE PARA ÁREAS:"
-areaLabel.TextColor3 = Color3.fromRGB(200, 200, 120)
-areaLabel.TextSize = 12
-areaLabel.Font = Enum.Font.GothamBold
-areaLabel.ZIndex = 41
-areaLabel.Parent = content
+    local autoStealBtn
+    local rConfirm = Instance.new("TextButton")
+    rConfirm.Size = UDim2.new(1, -20, 0, 38)
+    rConfirm.Position = UDim2.new(0, 10, 1, -44)
+    rConfirm.BackgroundColor3 = Color3.fromRGB(30, 80, 45)
+    rConfirm.Text = "CONFIRMAR"
+    rConfirm.TextColor3 = Color3.fromRGB(45, 255, 110)
+    rConfirm.TextSize = 14
+    rConfirm.Font = Enum.Font.GothamBold
+    rConfirm.Active = true
+    rConfirm.ZIndex = 62
+    rConfirm.Parent = rarityWindow
+    corner(rConfirm, 8)
+    rConfirm.MouseButton1Click:Connect(function()
+        rarityWindow.Visible = false
+        autoStealEnabled = true
+        startAutoSteal()
+        if autoStealBtn then autoStealBtn.Text = "AUTO STEAL: ON" end
+    end)
 
-for _, area in ipairs(AREAS) do
-    makeButton("TP: " .. area.nome, function(b)
-        local pos = findAreaInWorkspace(area.nome)
-        if pos then
-            local root = getRoot()
-            if root then
-                root.CFrame = CFrame.new(pos + Vector3.new(0, 5, 0))
-                b.Text = "TP: " .. area.nome .. " ✓"
-            end
+    makeButton("AUTO FARM: OFF", function(b)
+        autoFarmEnabled = not autoFarmEnabled
+        if autoFarmEnabled then
+            startAutoFarm()
+            b.Text = "AUTO FARM: ON"
         else
-            b.Text = "TP: " .. area.nome .. " (não achou)"
+            stopAutoFarm()
+            b.Text = "AUTO FARM: OFF"
         end
     end)
+
+    autoStealBtn = makeButton("AUTO STEAL: OFF", function(b)
+        autoStealEnabled = not autoStealEnabled
+        if autoStealEnabled then
+            startAutoSteal()
+            b.Text = "AUTO STEAL: ON"
+        else
+            stopAutoSteal()
+            b.Text = "AUTO STEAL: OFF"
+        end
+    end)
+
+    makeButton("ESCOLHER RARIDADES", function()
+        rarityWindow.Visible = true
+    end)
+
+    makeSlider("VELOCIDADE:", 16, 200, currentSpeed, function(v)
+        currentSpeed = v
+        local h = getHumanoid()
+        if h then h.WalkSpeed = v end
+    end)
+
+    makeSlider("PULO:", 50, 300, currentJump, function(v)
+        currentJump = v
+        local h = getHumanoid()
+        if h then
+            h.UseJumpPower = true
+            h.JumpPower = v
+        end
+    end)
+
+    makeButton("PULO MÚLTIPLO: OFF", function(b)
+        multiJumpEnabled = not multiJumpEnabled
+        if multiJumpEnabled and not multiJumpConn then
+            multiJumpConn = RunService.Heartbeat:Connect(function()
+                if not multiJumpEnabled then return end
+                local char = Player.Character
+                if not char then return end
+                local hum = char:FindFirstChildOfClass("Humanoid")
+                if not hum then return end
+                local state = hum:GetState()
+                local inAir = (state == Enum.HumanoidStateType.Freefall
+                            or state == Enum.HumanoidStateType.Jumping)
+                if not inAir then multiJumpCount = 0 end
+            end)
+
+            UserInputService.InputBegan:Connect(function(input, gp)
+                if gp or not multiJumpEnabled then return end
+                if input.KeyCode ~= Enum.KeyCode.Space then return end
+                local char = Player.Character
+                local root = char and char:FindFirstChild("HumanoidRootPart")
+                local hum  = char and char:FindFirstChildOfClass("Humanoid")
+                if not root or not hum then return end
+                local state = hum:GetState()
+                local inAir = (state == Enum.HumanoidStateType.Freefall
+                            or state == Enum.HumanoidStateType.Jumping)
+                if inAir and multiJumpCount < MAX_MULTI_JUMPS then
+                    multiJumpCount = multiJumpCount + 1
+                    local oldVel = root.AssemblyLinearVelocity
+                    root.AssemblyLinearVelocity = Vector3.new(oldVel.X, currentJump, oldVel.Z)
+                end
+            end)
+        end
+        if multiJumpEnabled then
+            b.Text = "PULO MÚLTIPLO: ON"
+        else
+            b.Text = "PULO MÚLTIPLO: OFF"
+        end
+    end)
+
+    makeButton("ANTI-RAGDOLL: OFF", function(b)
+        antiRagdollEnabled = not antiRagdollEnabled
+        if antiRagdollEnabled then
+            startAntiRagdoll()
+            b.Text = "ANTI-RAGDOLL: ON"
+        else
+            stopAntiRagdoll()
+            b.Text = "ANTI-RAGDOLL: OFF"
+        end
+    end)
+
+    makeButton("ANTI-AFK: OFF", function(b)
+        antiAfkEnabled = not antiAfkEnabled
+        if antiAfkEnabled then
+            startAntiAfk()
+            b.Text = "ANTI-AFK: ON"
+        else
+            stopAntiAfk()
+            b.Text = "ANTI-AFK: OFF"
+        end
+    end)
+
+    makeButton("SALVAR LOCAL", function(b)
+        local root = getRoot()
+        if root then
+            savedCFrame = root.CFrame
+            b.Text = "LOCAL SALVO ✓"
+        else
+            b.Text = "SALVAR LOCAL (sem personagem)"
+        end
+    end)
+
+    makeButton("TELEPORTAR", function(b)
+        if not savedCFrame then
+            b.Text = "TELEPORTAR (nada salvo)"
+            return
+        end
+        local char = Player.Character
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        if root then
+            char:PivotTo(savedCFrame)
+            b.Text = "TELEPORTADO ✓"
+        else
+            b.Text = "TELEPORTAR (sem personagem)"
+        end
+    end)
+
+    local areaLabel = Instance.new("TextLabel")
+    areaLabel.Size = UDim2.new(1, 0, 0, 24)
+    areaLabel.Position = UDim2.fromOffset(0, nextPosition(24))
+    areaLabel.BackgroundTransparency = 1
+    areaLabel.Text = "TELEPORTE PARA ÁREAS:"
+    areaLabel.TextColor3 = Color3.fromRGB(200, 200, 120)
+    areaLabel.TextSize = 12
+    areaLabel.Font = Enum.Font.GothamBold
+    areaLabel.ZIndex = 41
+    areaLabel.Parent = content
+
+    for _, area in ipairs(AREAS) do
+        makeButton("TP: " .. area.nome, function(b)
+            local pos = findAreaInWorkspace(area.nome)
+            if pos then
+                local root = getRoot()
+                if root then
+                    root.CFrame = CFrame.new(pos + Vector3.new(0, 5, 0))
+                    b.Text = "TP: " .. area.nome .. " ✓"
+                end
+            else
+                b.Text = "TP: " .. area.nome .. " (não achou)"
+            end
+        end)
+    end
 end
 
 buildGUI()
